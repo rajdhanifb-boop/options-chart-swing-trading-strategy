@@ -1,0 +1,15 @@
+HOW TO RUN THE BACKTEST ON YOUR LAPTOP (Windows or Mac)
+
+1. Install Python (free) from https://www.python.org/downloads/
+   - On Windows, tick the box "Add Python to PATH" during install.
+2. Put this whole folder on the laptop (for example in Documents).
+3. Open a terminal IN this folder:
+   - Windows: open the folder, click the address bar, type  cmd  and press Enter.
+   - Mac: right-click the folder > "New Terminal at Folder".
+4. Type these two lines (press Enter after each):
+      pip install -r requirements.txt
+      python run_all.py
+   (On Mac use  pip3  and  python3  instead.)
+5. First run downloads about 630 MB of price data, so it takes a while.
+   When finished, the results table appears on screen and is saved as results.csv
+   (open it in Excel).

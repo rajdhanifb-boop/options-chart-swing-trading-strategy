@@ -1,0 +1,7 @@
+[["base",{},[5,10]],
+ ["SL20pct",{"exit_rule":"none","sl_pct":0.2},[3,5,7,10]],
+ ["SL30pct",{"exit_rule":"none","sl_pct":0.3},[3,5,7,10]],
+ ["SL40pct",{"exit_rule":"none","sl_pct":0.4},[3,5,7,10]],
+ ["SL30pct_K3",{"exit_rule":"none","sl_pct":0.3,"K":3},[3,5,7,10]],
+ ["SL30pct_K3_nohedge",{"exit_rule":"none","sl_pct":0.3,"K":3,"hedge_pct":0},[3,5,7,10]],
+ ["swing+SL30_K3",{"sl_pct":0.3,"K":3},[3,5,7,10]]]

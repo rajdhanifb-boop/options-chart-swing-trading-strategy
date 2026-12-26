@@ -1,0 +1,7 @@
+# Downloaded price data and generated files (large, re-created by run_all.py)
+data/
+*.parquet
+*.part
+*.zip
+__pycache__/
+.env
