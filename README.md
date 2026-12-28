@@ -10,11 +10,18 @@ A test of a Nifty option-selling strategy on 5 years of real 1-minute option pri
 - **Hedge:** every sale is protected by buying the same type of option (CE or PE) further out,
   priced at about 10% of the premium sold, same number of lots.
 - **Exit:** when a candle closes above the latest swing high, close everything.
+- **Stop loss is compulsory:** nothing is sold unless a stop loss exists above the selling price
+  (the latest swing high, or a fixed % / points stop in some variations). If there is none yet, the trade waits.
+  The stop is hit only when a candle of the trade's own timeframe *closes* above it, so a 3-minute trade
+  needs a 3-minute close.
 - Intraday only: no new trades after 3:00 PM, everything closed at 3:15 PM.
 - Tested on ATM, OTM1, OTM2, for both Calls and Puts, on 1- to 10-minute charts.
 - Costs included: brokerage, taxes and 0.5% slippage. Lot size 65.
 
 ## Result (net profit after costs, Rs lakh, 5 years, CE + PE together)
+
+**These numbers, `results.csv` and `results_your_rules.csv` are from before the compulsory stop loss rule.**
+Run the test again to get new ones.
 
 | Timeframe | ATM | OTM1 | OTM2 |
 |---|---|---|---|
@@ -43,6 +50,7 @@ The first run downloads about 630 MB of price data from the public Hugging Face 
 - `run_all.py` – one-click: download data, prepare it, run the test, save `results.csv`
 - `prep.py` – combines the downloaded files into one table
 - `bt.py` – the strategy test itself
+- `test_stop_loss.py` – checks that the stop loss rule works (`python test_stop_loss.py`)
 - `summ.py` – detailed summary of a results file
 - `cfg_*.json` – rule variations that were tested
 - `results.csv`, `results_your_rules.csv` – saved results

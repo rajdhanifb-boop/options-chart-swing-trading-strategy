@@ -4,6 +4,8 @@ Rules (base):
  - Candle CLOSES below latest unused swing low -> sell next size in sequence (5,4,3,2,1), max 15 lots.
  - Each entry hedged: buy same-type further-OTM option whose premium is closest to 10% of sold premium, same lots.
  - Candle CLOSES above latest swing high -> exit everything (sold + hedges). Then wait for a NEW swing low.
+ - STOP LOSS RULE: no sale (first or add-on) without a stop loss that sits ABOVE the selling price. No such stop -> no trade.
+   The stop is hit only when a candle of the SAME timeframe as the trade CLOSES above it (a spike above it does not count).
  - Intraday: no new entry after 15:00, everything squared off at 15:15.
 """
 import pandas as pd, numpy as np, sys, json
@@ -45,8 +47,25 @@ def build_day(g):
         out[typ]=(ks,kidx,arr)
     return out
 
+def check_stop_rule(exit_rule,sl_pts,sl_pct):
+    """Refuse to run a variation that could trade without a stop loss."""
+    if exit_rule not in ('swing','none'): raise ValueError(f'unknown exit_rule: {exit_rule!r}')
+    for name,v in (('sl_pts',sl_pts),('sl_pct',sl_pct)):
+        if v is not None and not (np.isfinite(v) and v>0): raise ValueError(f'{name} must be above 0, got {v!r}')
+    if exit_rule=='none' and sl_pts is None and sl_pct is None:
+        raise ValueError('this variation has no stop loss: use exit_rule "swing", sl_pts or sl_pct')
+
+def stop_level(avg,last_high,exit_rule,sl_pts,sl_pct):
+    """Tightest active stop loss for a sold option with average selling price avg. None = no stop available."""
+    s=[]
+    if exit_rule=='swing' and last_high is not None: s.append(last_high)
+    if sl_pts is not None: s.append(avg+sl_pts)
+    if sl_pct is not None: s.append(avg*(1+sl_pct))
+    return min(s) if s else None
+
 def run_day(o,typ,mny,tf,K=2,sizes=(5,4,3,2,1),hedge_pct=0.10,maxlots=15,sl_pts=None,exit_rule='swing',first_entry=0,slip=0.005,skip_expiry=False,only_expiry=False,sl_pct=None):
     global SLIP; SLIP=slip
+    check_stop_rule(exit_rule,sl_pts,sl_pct)
     atm=int(round(o['spot'][0]/50)*50)
     k=atm+(50 if typ=='CE' else -50)*mny
     ks,kidx,A=o[typ]
@@ -81,20 +100,16 @@ def run_day(o,typ,mny,tf,K=2,sizes=(5,4,3,2,1),hedge_pct=0.10,maxlots=15,sl_pts=
             if hi[i]>hi[i-K:i].max() and hi[i]>=hi[i+1:j+1].max(): lastSH=hi[i]
         held=sum(p[0] for p in pos)
         if held:
-            ex=False
-            if exit_rule=='swing' and lastSH is not None and cl[j]>lastSH: ex=True
-            if sl_pts is not None:
-                avg=sum(p[0]*p[1] for p in pos)/held
-                if cl[j]>avg+sl_pts: ex=True
-            if sl_pct is not None:
-                avg=sum(p[0]*p[1] for p in pos)/held
-                if cl[j]>avg*(1+sl_pct): ex=True
-            if ex:
+            avg=sum(p[0]*p[1] for p in pos)/held
+            stop=stop_level(avg,lastSH,exit_rule,sl_pts,sl_pct)
+            if cl[j]>stop:     # cl[j] = close of the trade's own timeframe candle
                 close_all(m); trades+=1; used=j; continue
         if lastSL is not None and lastSL_b>used and cl[j]<lastSL and level<len(sizes) and first_entry<=m<=LAST_ENTRY:
             lots=min(sizes[level],maxlots-held)
-            if lots>0:
-                sp=C[m,ci]; hc=None; hp=0.0
+            sp=C[m,ci]
+            stop=stop_level((sum(p[0]*p[1] for p in pos)+lots*sp)/(held+lots),lastSH,exit_rule,sl_pts,sl_pct) if lots>0 else None
+            if stop is not None and stop>sp:     # no valid stop loss -> no trade
+                hc=None; hp=0.0
                 if hedge_pct:
                     row=C[m]; sel=(ks>k) if typ=='CE' else (ks<k)
                     cand=np.where(sel & ~np.isnan(row))[0]
